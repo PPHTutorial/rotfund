@@ -1,0 +1,59 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function to check if user owns the resource
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    // Helper function to validate file type
+    function isValidImageType() {
+      return request.resource.contentType.matches('image/.*');
+    }
+    
+    // Helper function to validate file size (5MB max)
+    function isValidSize() {
+      return request.resource.size < 5 * 1024 * 1024;
+    }
+    
+    // KYC documents - users can only upload/read their own documents
+    match /kyc/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) && 
+                      isValidImageType() && 
+                      isValidSize() &&
+                      // Only allow specific KYC document types
+                      (resource.name.matches('.*_selfie_.*') ||
+                       resource.name.matches('.*_id_front_.*') ||
+                       resource.name.matches('.*_id_back_.*'));
+    }
+    
+    // User profile images - users can only manage their own
+    match /profiles/{userId}/{allPaths=**} {
+      allow read: if true; // Profile images are public
+      allow write: if isOwner(userId) && 
+                      isValidImageType() && 
+                      isValidSize();
+    }
+    
+    // Transaction receipts - users can only access their own
+    match /receipts/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) && 
+                      isValidImageType() && 
+                      isValidSize();
+    }
+    
+    // Deny all other access
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

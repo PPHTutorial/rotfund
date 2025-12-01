@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App Primary Color (Light Theme) -->
+    <color name="primary">#FB7030</color>
+    
+    <!-- Splash Screen Background -->
+    <color name="splash_background">#FB7030</color>
+    
+    <!-- Dark Theme Primary -->
+    <color name="primary_dark">#023047</color>
+    
+    <!-- Splash Screen Background Dark -->
+    <color name="splash_background_dark">#023047</color>
+</resources>
