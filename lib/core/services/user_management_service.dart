@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:logger/logger.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../models/user_model.dart';
 import '../services/firebase_service.dart';
 import '../services/sms_service.dart';
@@ -18,6 +19,7 @@ class UserManagementService {
     String? phoneNumber,
     required String password,
     String? fullName,
+    Map<String, dynamic>? locationData,
   }) async {
     try {
       UserCredential? userCredential;
@@ -41,7 +43,7 @@ class UserManagementService {
         throw Exception('User creation failed');
       }
 
-      // Create user document
+      // Create user document with location data
       final userModel = UserModel(
         uid: user.uid,
         email: email,
@@ -49,6 +51,32 @@ class UserManagementService {
         fullName: fullName,
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
+        ipAddress: locationData?['ip'],
+        isEu: locationData?['is_eu'],
+        city: locationData?['city'],
+        region: locationData?['region'],
+        regionCode: locationData?['region_code'],
+        regionType: locationData?['region_type'],
+        countryName: locationData?['country_name'],
+        countryCode: locationData?['country_code'],
+        continentName: locationData?['continent_name'],
+        continentCode: locationData?['continent_code'],
+        latitude: locationData?['latitude']?.toDouble(),
+        longitude: locationData?['longitude']?.toDouble(),
+        postal: locationData?['postal'],
+        callingCode: locationData?['calling_code'],
+        flag: locationData?['flag'],
+        emojiFlag: locationData?['emoji_flag'],
+        emojiUnicode: locationData?['emoji_unicode'],
+        languages: locationData?['languages'] != null
+            ? List<Map<String, dynamic>>.from(locationData!['languages'])
+            : null,
+        currency: locationData?['currency'] as Map<String, dynamic>?,
+        timeZone: locationData?['time_zone'] as Map<String, dynamic>?,
+        residence: locationData?['residence'] as Map<String, dynamic>?,
+        accuracyRadius: locationData?['accuracy_radius'] != null
+            ? (locationData!['accuracy_radius'] as num).toDouble()
+            : null,
       );
 
       await _firestore
@@ -314,6 +342,112 @@ class UserManagementService {
       await calculateTrustScore(userId);
     } catch (e) {
       _logger.e('Error updating contribution streak: $e');
+    }
+  }
+
+  /// Sign in with Google using Firebase Auth credentials
+  static Future<Map<String, dynamic>?> signInWithGoogle() async {
+    try {
+      // Step 1: Get Google account using google_sign_in package
+      final googleSignIn = GoogleSignIn(scopes: ['email', 'profile']);
+
+      final googleUser = await googleSignIn.signIn();
+
+      if (googleUser == null) {
+        // User cancelled sign-in
+        _logger.w('Google sign-in cancelled by user');
+        return null;
+      }
+
+      // Step 2: Get authentication tokens from Google account
+      final googleAuth = await googleUser.authentication;
+
+      if (googleAuth.accessToken == null || googleAuth.idToken == null) {
+        _logger.e('Failed to get Google authentication tokens');
+        throw Exception('Failed to get Google authentication tokens');
+      }
+
+      // Step 3: Create Firebase credential using Google tokens
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      // Step 4: Sign in to Firebase using the credential
+      final userCredential = await _auth.signInWithCredential(credential);
+      final user = userCredential.user;
+
+      if (user == null) {
+        _logger.e('Google sign-in failed: user is null');
+        throw Exception(
+          'Google sign-in failed: No user returned from Firebase',
+        );
+      }
+
+      _logger.i(
+        'Firebase authentication successful: uid=${user.uid}, email=${user.email}',
+      );
+
+      // Check if user exists, if not create user document
+      final userDoc = await _firestore.collection('users').doc(user.uid).get();
+
+      if (!userDoc.exists) {
+        // Create new user
+        final userModel = UserModel(
+          uid: user.uid,
+          email: user.email,
+          fullName: user.displayName,
+          profilePictureUrl: user.photoURL,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+
+        await _firestore
+            .collection('users')
+            .doc(user.uid)
+            .set(userModel.toFirestore());
+
+        _logger.i('New user created via Google sign-in: uid=${user.uid}');
+      } else {
+        // Update last login
+        await _firestore.collection('users').doc(user.uid).update({
+          'lastLoginAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+
+      final updatedUserDoc = await _firestore
+          .collection('users')
+          .doc(user.uid)
+          .get();
+      final userModel = UserModel.fromFirestore(updatedUserDoc);
+
+      _logger.i('User signed in with Google: uid=${user.uid}');
+
+      return {
+        'user': userModel,
+        'uid': user.uid,
+        'email': user.email,
+        'displayName': user.displayName,
+      };
+    } on FirebaseAuthException catch (e) {
+      _logger.e(
+        'Firebase Auth error during Google sign-in: ${e.code} - ${e.message}',
+      );
+      // Re-throw with more specific error message
+      throw Exception('Google sign-in failed: ${e.message ?? e.code}');
+    } catch (e) {
+      _logger.e('Error signing in with Google: $e');
+      // Provide more context about the error
+      if (e.toString().contains('network')) {
+        throw Exception(
+          'Network error. Please check your internet connection.',
+        );
+      } else if (e.toString().contains('cancelled')) {
+        throw Exception('Sign-in was cancelled');
+      } else {
+        rethrow;
+      }
     }
   }
 

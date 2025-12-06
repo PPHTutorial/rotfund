@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -21,7 +22,7 @@ void main() async {
     // .env file not found - will use defaults from code
     debugPrint('Warning: .env file not found, using defaults');
   }
-  
+
   // Initialize API Client
   ApiClient.initialize();
 
@@ -45,6 +46,22 @@ class RotfundApp extends ConsumerWidget {
       minTextAdapt: true,
       splitScreenMode: true,
       builder: (context, child) {
+        // Set system UI overlay style to match background color
+        final isDark = isDarkMode;
+        final backgroundColor = isDark
+            ? AppTheme.darkSecondary
+            : AppTheme.lightSecondary;
+
+        final systemUiOverlayStyle = SystemUiOverlayStyle(
+          statusBarColor: backgroundColor,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+          systemNavigationBarColor: backgroundColor,
+          systemNavigationBarIconBrightness: isDark
+              ? Brightness.light
+              : Brightness.dark,
+          systemNavigationBarDividerColor: backgroundColor,
+        );
         return appInit.when(
           data: (initialized) => initialized
               ? MaterialApp.router(
@@ -56,13 +73,16 @@ class RotfundApp extends ConsumerWidget {
                   routerConfig: router,
                   builder: (context, widget) {
                     Responsive.init(context);
-                    return MediaQuery(
-                      data: MediaQuery.of(context).copyWith(
-                        textScaler: TextScaler.linear(
-                          1.0,
-                        ), // Prevent system font scaling issues
+                    return AnnotatedRegion<SystemUiOverlayStyle>(
+                      value: systemUiOverlayStyle,
+                      child: MediaQuery(
+                        data: MediaQuery.of(context).copyWith(
+                          textScaler: TextScaler.linear(
+                            1.0,
+                          ), // Prevent system font scaling issues
+                        ),
+                        child: widget!,
                       ),
-                      child: widget!,
                     );
                   },
                 )
@@ -70,10 +90,31 @@ class RotfundApp extends ConsumerWidget {
                   debugShowCheckedModeBanner: false,
                   home: _ErrorPage(message: 'Failed to initialize app'),
                 ),
-          loading: () => MaterialApp(home: _LoadingPage()),
+          loading: () => MaterialApp(
+            home: _LoadingPage(),
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
+            builder: (context, widget) {
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: systemUiOverlayStyle,
+                child: widget!,
+              );
+            },
+          ),
           error: (error, stack) => MaterialApp(
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
             debugShowCheckedModeBanner: false,
             home: _ErrorPage(message: error.toString()),
+            builder: (context, widget) {
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: systemUiOverlayStyle,
+                child: widget!,
+              );
+            },
           ),
         );
       },
@@ -87,7 +128,6 @@ class _LoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

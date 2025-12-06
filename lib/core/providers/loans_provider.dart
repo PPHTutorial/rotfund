@@ -10,7 +10,8 @@ final loansProvider =
       LoansNotifier,
       AsyncValue<List<Map<String, dynamic>>>
     >((ref) {
-      final user = ref.watch(currentUserProvider);
+      final userAsync = ref.watch(firebaseUserProvider);
+      final user = userAsync.valueOrNull;
       return LoansNotifier(user?.uid);
     });
 

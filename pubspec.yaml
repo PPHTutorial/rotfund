@@ -25,6 +25,7 @@ dependencies:
   firebase_storage: ^12.3.4
   firebase_messaging: ^15.1.3
   cloud_functions: ^5.1.5
+  google_sign_in: ^6.2.1
   
   # Flutterwave
   flutterwave_standard: ^1.0.0
@@ -88,8 +89,14 @@ dependencies:
   device_info_plus: ^10.1.2
   package_info_plus: ^8.0.2
   
+  # Location Services
+  geolocator: ^13.0.1
+  
   # Google Fonts
   google_fonts: ^6.2.1
+  
+  # SVG Support
+  flutter_svg: ^2.0.10+1
 
 dev_dependencies:
   flutter_test:

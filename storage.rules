@@ -28,10 +28,10 @@ service firebase.storage {
       allow write: if isOwner(userId) && 
                       isValidImageType() && 
                       isValidSize() &&
-                      // Only allow specific KYC document types
-                      (resource.name.matches('.*_selfie_.*') ||
-                       resource.name.matches('.*_id_front_.*') ||
-                       resource.name.matches('.*_id_back_.*'));
+                      // Only allow specific KYC document types (check path)
+                      (request.resource.name.matches('.*_selfie_.*') ||
+                       request.resource.name.matches('.*_id_front_.*') ||
+                       request.resource.name.matches('.*_id_back_.*'));
     }
     
     // User profile images - users can only manage their own

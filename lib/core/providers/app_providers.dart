@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/firebase_service.dart';
@@ -31,15 +32,13 @@ class ThemeModeNotifier extends StateNotifier<bool> {
   }
 }
 
-/// Auth state provider
-final authStateProvider = StreamProvider((ref) {
+final firebaseUserProvider = StreamProvider<User?>((ref) {
   return FirebaseService.auth.authStateChanges();
 });
 
-/// Current user provider
-final currentUserProvider = Provider((ref) {
-  return FirebaseService.auth.currentUser;
-});
+final navIndexProvider = StateProvider<int>((ref) => 2); // default = Home
+
+
 
 /// App initialization provider
 final appInitializationProvider = FutureProvider<bool>((ref) async {

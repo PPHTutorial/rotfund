@@ -37,6 +37,8 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      insetPadding: Responsive.margin(all: 24),
+      contentPadding: Responsive.padding(all: 16),
       title: const Text('Create New Group'),
       content: Form(
         key: _formKey,

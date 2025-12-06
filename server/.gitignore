@@ -6,4 +6,5 @@ logs/
 .DS_Store
 *.pem
 *.key
+data/*.mmdb
 

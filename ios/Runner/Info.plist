@@ -61,7 +61,9 @@
 		<key>NSFaceIDUsageDescription</key>
 		<string>We use Face ID to securely authenticate you and protect your financial data.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>We need your location to provide location-based services for your transactions.</string>
+		<string>We need your location to provide accurate location-based services and residence information.</string>
+		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+		<string>We need your location to provide accurate location-based services and residence information.</string>
 		<key>NSUserTrackingUsageDescription</key>
 		<string>We use tracking to provide personalized financial services and improve security.</string>
 		<key>ITSAppUsesNonExemptEncryption</key>

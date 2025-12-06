@@ -1,4 +1,6 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:logger/logger.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -154,21 +156,97 @@ class ApiClient {
 
   /// Handle API errors
   static String getErrorMessage(dynamic error) {
+    // If error is already a string, clean Firebase error codes if present
+    if (error is String) {
+      return _cleanFirebaseErrorMessage(error);
+    }
+
+    // Handle Firebase Auth exceptions
+    if (error is FirebaseAuthException) {
+      // Firebase provides user-friendly messages in the message property
+      // Remove any error code prefixes if present
+      final message = error.message ?? error.code;
+      return _cleanFirebaseErrorMessage(message);
+    }
+
+    // Handle Firebase exceptions
+    if (error is FirebaseException) {
+      final message = error.message ?? error.code;
+      return _cleanFirebaseErrorMessage(message);
+    }
+
     if (error is DioException) {
       if (error.response != null) {
         final data = error.response?.data;
         if (data is Map && data.containsKey('message')) {
           return data['message'] as String;
         }
-        return 'Server error: ${error.response?.statusCode}';
+        if (data is Map && data.containsKey('error')) {
+          return data['error'] as String;
+        }
+        final statusCode = error.response?.statusCode;
+        if (statusCode == 400) {
+          return 'Invalid request. Please check your input.';
+        } else if (statusCode == 401) {
+          return 'Authentication failed. Please sign in again.';
+        } else if (statusCode == 403) {
+          return 'You do not have permission to perform this action.';
+        } else if (statusCode == 404) {
+          return 'The requested resource was not found.';
+        } else if (statusCode == 409) {
+          return 'This resource already exists.';
+        } else if (statusCode == 422) {
+          return 'Validation failed. Please check your input.';
+        } else if (statusCode == 429) {
+          return 'Too many requests. Please try again later.';
+        } else if (statusCode != null && statusCode >= 500) {
+          return 'Server error. Please try again later.';
+        }
+        return 'Server error: $statusCode';
       } else if (error.type == DioExceptionType.connectionTimeout) {
         return 'Connection timeout. Please check your internet connection.';
       } else if (error.type == DioExceptionType.receiveTimeout) {
         return 'Request timeout. Please try again.';
+      } else if (error.type == DioExceptionType.connectionError) {
+        return 'Unable to connect to server. Please check your internet connection.';
       } else {
         return 'Network error. Please check your connection.';
       }
     }
+
+    // Handle Exception objects
+    if (error is Exception) {
+      final errorString = error.toString().replaceFirst('Exception: ', '');
+      return _cleanFirebaseErrorMessage(errorString);
+    }
+
     return 'An unexpected error occurred';
+  }
+
+  /// Clean Firebase error messages by removing error codes in brackets
+  /// Example: "[firebase_auth/email-already-in-use] The email address is already in use"
+  /// Returns: "The email address is already in use"
+  static String _cleanFirebaseErrorMessage(String message) {
+    if (message.isEmpty) return message;
+
+    // Pattern to match error codes in brackets at the start: [firebase_auth/...] or [auth/...]
+    final bracketPattern = RegExp(r'^\[[^\]]+\]\s*');
+
+    // Remove error code prefix if present
+    String cleaned = message.replaceFirst(bracketPattern, '');
+
+    // Also handle cases where error code might be in the middle or end
+    // Pattern: [firebase_auth/...] anywhere in the string
+    cleaned = cleaned.replaceAll(RegExp(r'\[[^\]]+\]'), '');
+
+    // Clean up any extra whitespace
+    cleaned = cleaned.trim();
+
+    // If message becomes empty after cleaning, return original
+    if (cleaned.isEmpty) {
+      return message;
+    }
+
+    return cleaned;
   }
 }

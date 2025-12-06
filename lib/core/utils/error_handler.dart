@@ -123,6 +123,6 @@ class ErrorHandler {
 
   /// Show error message
   static void showError(BuildContext context, String message) {
-    handleError(context, message);
+    handleError(context, message, customMessage: message);
   }
 }

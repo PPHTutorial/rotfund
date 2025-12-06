@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/utils/error_handler.dart';
 import '../../../../core/providers/auth_provider.dart';
@@ -35,13 +36,29 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
     try {
       final authNotifier = ref.read(authProvider.notifier);
-      await authNotifier.login(
+      final success = await authNotifier.login(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
 
-      if (mounted) {
+      Logger().i('Firebase: Login successful: $success');
+
+      if (mounted && success) {
+        ErrorHandler.showSuccess(context, 'Login successful!');
+        ref.read(authProvider.notifier).login(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        );
+
+        // Navigate to home screen
+        // The router will recognize authenticated state and allow navigation
         context.go('/home');
+      } else if (mounted && !success) {
+        final error = ref.read(authProvider).error;
+        ErrorHandler.showError(
+          context,
+          error ?? 'Login failed. Please check your credentials.',
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -95,16 +112,48 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
+
                   decoration: InputDecoration(
+                    filled: false,
                     labelText: 'Email',
                     hintText: 'Enter your email',
                     prefixIcon: const Icon(Icons.email_outlined),
                     border: OutlineInputBorder(
+                      borderSide: BorderSide(width: 2),
+                      borderRadius: BorderRadius.circular(
+                        Responsive.radius(12),
+                      ),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.error,
+                        width: 2,
+                      ),
+
+                      borderRadius: BorderRadius.circular(
+                        Responsive.radius(12),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: BorderSide(width: 2),
+                      borderRadius: BorderRadius.circular(
+                        Responsive.radius(12),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(width: 2),
+                      borderRadius: BorderRadius.circular(
+                        Responsive.radius(12),
+                      ),
+                    ),
+                    disabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(width: 2),
                       borderRadius: BorderRadius.circular(
                         Responsive.radius(12),
                       ),
                     ),
                   ),
+
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter your email';
@@ -115,6 +164,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     return null;
                   },
                 ),
+
                 Responsive.spacing(height: 16),
                 // Password Field
                 TextFormField(
@@ -123,6 +173,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _handleLogin(),
                   decoration: InputDecoration(
+                    filled: false,
                     labelText: 'Password',
                     hintText: 'Enter your password',
                     prefixIcon: const Icon(Icons.lock_outlined),
@@ -137,6 +188,36 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       },
                     ),
                     border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(
+                        Responsive.radius(12),
+                      ),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.error,
+                        width: 2,
+                      ),
+                      borderRadius: BorderRadius.circular(
+                        Responsive.radius(12),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: BorderSide(width: 2),
+                      borderRadius: BorderRadius.circular(
+                        Responsive.radius(12),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(width: 2),
+                      borderRadius: BorderRadius.circular(
+                        Responsive.radius(12),
+                      ),
+                    ),
+                    disabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.outline,
+                        width: 2,
+                      ),
                       borderRadius: BorderRadius.circular(
                         Responsive.radius(12),
                       ),
@@ -157,13 +238,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {
-                      // TODO: Implement forgot password
-                      ErrorHandler.showInfo(
-                        context,
-                        'Forgot password coming soon',
-                      );
-                    },
+                    onPressed: () => context.push('/forgot-password'),
                     child: const Text('Forgot Password?'),
                   ),
                 ),
@@ -208,7 +283,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     TextButton(
-                      onPressed: () => context.go('/register'),
+                      onPressed: () => context.push('/register'),
                       child: const Text('Sign Up'),
                     ),
                   ],

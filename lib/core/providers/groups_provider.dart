@@ -11,7 +11,8 @@ final groupsProvider =
       GroupsNotifier,
       AsyncValue<List<Map<String, dynamic>>>
     >((ref) {
-      final user = ref.watch(currentUserProvider);
+      final userAsync = ref.watch(firebaseUserProvider);
+      final user = userAsync.valueOrNull;
       return GroupsNotifier(user?.uid);
     });
 

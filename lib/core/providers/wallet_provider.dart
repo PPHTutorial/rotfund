@@ -39,7 +39,8 @@ final walletProvider =
     StateNotifierProvider<WalletNotifier, AsyncValue<Map<String, dynamic>>>((
       ref,
     ) {
-      final user = ref.watch(currentUserProvider);
+      final userAsync = ref.watch(firebaseUserProvider);
+      final user = userAsync.valueOrNull;
       return WalletNotifier(user?.uid);
     });
 

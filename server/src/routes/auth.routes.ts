@@ -1,11 +1,12 @@
 import { Router } from 'express';
-import { authRateLimiter } from '../middleware/rateLimiter';
-import { validateRequest } from '../middleware/validateRequest';
-import { loginSchema, registerSchema } from '../schemas/auth.schema';
 import { authController } from '../controllers/auth.controller';
+import { validateRequest } from '../middleware/validateRequest';
+import { registerSchema, loginSchema } from '../schemas/auth.schema';
+import { authRateLimiter } from '../middleware/rateLimiter';
 
 export const authRoutes = Router();
 
+// Register route
 authRoutes.post(
   '/register',
   authRateLimiter,
@@ -13,6 +14,7 @@ authRoutes.post(
   authController.register,
 );
 
+// Login route
 authRoutes.post(
   '/login',
   authRateLimiter,
@@ -20,6 +22,11 @@ authRoutes.post(
   authController.login,
 );
 
-authRoutes.post('/logout', authController.logout);
-authRoutes.post('/refresh-token', authController.refreshToken);
+// Google sign-in route
+authRoutes.post('/google', authRateLimiter, authController.googleSignIn);
 
+// Logout route (requires authentication)
+authRoutes.post('/logout', authController.logout);
+
+// Check phone number availability
+authRoutes.post('/check-phone', authRateLimiter, authController.checkPhoneAvailability);

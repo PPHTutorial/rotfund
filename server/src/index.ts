@@ -12,6 +12,7 @@ import { checkTokenBlacklist } from './middleware/tokenBlacklist.middleware';
 import { logger } from './utils/logger';
 import { initializeFirebaseAdmin } from './config/firebase.config';
 import { validateEnv } from './utils/env.validator';
+import { initializeMaxMind } from './services/geolocation.service';
 import { authRoutes } from './routes/auth.routes';
 import { transactionRoutes } from './routes/transaction.routes';
 import { kycRoutes } from './routes/kyc.routes';
@@ -23,6 +24,9 @@ import { walletRoutes } from './routes/wallet.routes';
 import { payoutRoutes } from './routes/payouts.routes';
 import { cycleRoutes } from './routes/cycles.routes';
 import { adminRoutes } from './routes/admin.routes';
+import { geolocationRoutes } from './routes/geolocation.routes';
+import { verificationRoutes } from './routes/verification.routes';
+import { verifyEmailTransporter } from './services/email.service';
 
 // Load environment variables
 dotenv.config();
@@ -33,8 +37,25 @@ validateEnv();
 // Initialize Firebase Admin
 initializeFirebaseAdmin();
 
+// Initialize MaxMind GeoIP2
+initializeMaxMind().catch((error) => {
+  logger.error('Failed to initialize MaxMind:', error);
+});
+
+// Verify email transporter
+verifyEmailTransporter().catch((error) => {
+  logger.error('Failed to verify email transporter:', error);
+});
+
 const app: Express = express();
 const PORT = process.env.PORT || 3000;
+
+// Trust proxy for correct IP detection (important for X-Forwarded-For headers)
+// Set to 1 to trust only the first proxy (nginx, load balancer, etc.)
+// This is more secure than 'true' which trusts all proxies and allows IP spoofing
+// In production behind a reverse proxy, set to 1
+// In development, set to 1 if behind a proxy, or false if direct connection
+app.set('trust proxy', process.env.TRUST_PROXY === 'false' ? false : 1);
 
 // Session middleware (for CSRF protection)
 app.use(
@@ -125,6 +146,8 @@ app.use('/api/wallet', walletRoutes);
 app.use('/api/payouts', payoutRoutes);
 app.use('/api/cycles', cycleRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/geolocation', geolocationRoutes);
+app.use('/api/verification', verificationRoutes);
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

@@ -28,14 +28,15 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     int attempts = 0;
     while (attempts < 10) {
       try {
-        final currentUser = ref.read(currentUserProvider);
+        final currentUserAsync = ref.read(firebaseUserProvider);
+        final currentUser = currentUserAsync.valueOrNull;
         if (!mounted) return;
 
         if (currentUser != null) {
           context.go('/home');
           return;
         } else {
-          context.go('/login');
+          context.go('/welcome');
           return;
         }
       } catch (e) {
@@ -45,9 +46,9 @@ class _SplashPageState extends ConsumerState<SplashPage> {
       }
     }
 
-    // Fallback: navigate to login if we can't determine auth state
+    // Fallback: navigate to welcome if we can't determine auth state
     if (!mounted) return;
-    context.go('/login');
+    context.go('/welcome');
   }
 
   @override

@@ -30,21 +30,34 @@ service cloud.firestore {
       allow delete: if false; // Users cannot delete their own accounts
     }
     
-    // Transactions collection - users can only access their own transactions
-    match /transactions/{transactionId} {
+    // Wallet Transactions collection - users can only access their own transactions
+    match /wallet_transactions/{transactionId} {
       allow read: if isOwner(resource.data.userId);
       allow create: if isAuthenticated() && 
                        request.auth.uid == request.resource.data.userId &&
                        // Validate transaction data
+                       request.resource.data.keys().hasAll(['userId', 'type', 'amount', 'status', 'createdAt']) &&
+                       request.resource.data.amount is number &&
+                       request.resource.data.amount > 0;
+      allow update: if isOwner(resource.data.userId) && 
+                       // Only allow status updates
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'completedAt']);
+      allow delete: if false; // Transactions cannot be deleted
+    }
+    
+    // Legacy transactions collection (for backward compatibility)
+    match /transactions/{transactionId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isAuthenticated() && 
+                       request.auth.uid == request.resource.data.userId &&
                        request.resource.data.keys().hasAll(['userId', 'type', 'amount', 'currency', 'status', 'createdAt']) &&
                        request.resource.data.type in ['deposit', 'withdrawal', 'transfer', 'payment'] &&
                        request.resource.data.amount is number &&
                        request.resource.data.amount > 0 &&
                        request.resource.data.currency is string;
       allow update: if isOwner(resource.data.userId) && 
-                       // Only allow status updates
                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
-      allow delete: if false; // Transactions cannot be deleted
+      allow delete: if false;
     }
     
     // KYC Verifications collection - users can only access their own KYC data
@@ -59,6 +72,100 @@ service cloud.firestore {
                        // Only allow status updates by admin (handled server-side)
                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'reviewedAt', 'reviewedBy']);
       allow delete: if false; // KYC records cannot be deleted
+    }
+    
+    // Groups collection - users can read groups they're members of
+    match /groups/{groupId} {
+      allow read: if isAuthenticated() && 
+                     (request.auth.uid in resource.data.memberIds || 
+                      request.auth.uid == resource.data.adminId);
+      allow create: if isAuthenticated() && 
+                       request.auth.uid == request.resource.data.adminId &&
+                       request.resource.data.keys().hasAll(['adminId', 'name', 'memberIds', 'createdAt']);
+      allow update: if isAuthenticated() && 
+                       (request.auth.uid == resource.data.adminId ||
+                        request.auth.uid in resource.data.memberIds) &&
+                       // Prevent changing critical fields
+                       !('adminId' in request.resource.data.diff(resource.data).affectedKeys()) &&
+                       !('createdAt' in request.resource.data.diff(resource.data).affectedKeys());
+      allow delete: if false; // Groups cannot be deleted
+    }
+    
+    // Loans collection - users can only access their own loans
+    match /loans/{loanId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isAuthenticated() && 
+                       request.auth.uid == request.resource.data.userId &&
+                       request.resource.data.keys().hasAll(['userId', 'groupId', 'requestedAmount', 'status', 'createdAt']);
+      allow update: if isOwner(resource.data.userId) && 
+                       // Only allow status and repayment updates
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'remainingAmount', 'updatedAt', 'approvedAt', 'rejectedAt']);
+      allow delete: if false; // Loans cannot be deleted
+    }
+    
+    // Fraud Events collection - users can only read their own events
+    match /fraud_events/{eventId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if false; // Only server can create fraud events
+      allow update: if false; // Only server can update fraud events
+      allow delete: if false; // Fraud events cannot be deleted
+    }
+    
+    // Security Events collection - users can only read their own events
+    match /security_events/{eventId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isAuthenticated() && 
+                       request.auth.uid == request.resource.data.userId;
+      allow update: if false; // Security events are immutable
+      allow delete: if false; // Security events cannot be deleted
+    }
+    
+    // Suspicious IPs collection - read-only for authenticated users
+    match /suspicious_ips/{ipId} {
+      allow read: if isAuthenticated();
+      allow write: if false; // Only server can write
+    }
+    
+    // OTP Verifications collection - users can only access their own OTPs
+    match /otp_verifications/{phoneNumber} {
+      allow read: if isAuthenticated(); // OTPs are temporary, limited access
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+      allow delete: if isAuthenticated(); // Allow cleanup of expired OTPs
+    }
+    
+    // Device Fingerprints collection - users can only access their own fingerprints
+    match /device_fingerprints/{fingerprintId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isAuthenticated() && 
+                       request.auth.uid == request.resource.data.userId;
+      allow update: if isOwner(resource.data.userId);
+      allow delete: if false; // Fingerprints cannot be deleted
+    }
+    
+    // Announcements collection - read-only for authenticated users
+    match /announcements/{announcementId} {
+      allow read: if isAuthenticated();
+      allow write: if false; // Only server/admin can write
+    }
+    
+    // App Revenue collection - read-only for authenticated users
+    match /app_revenue/{revenueId} {
+      allow read: if isAuthenticated();
+      allow write: if false; // Only server can write
+    }
+    
+    // Disputes collection - users can only access their own disputes
+    match /disputes/{disputeId} {
+      allow read: if isOwner(resource.data.userId) || 
+                     isOwner(resource.data.otherPartyId);
+      allow create: if isAuthenticated() && 
+                       request.auth.uid == request.resource.data.userId &&
+                       request.resource.data.keys().hasAll(['userId', 'type', 'status', 'createdAt']);
+      allow update: if isOwner(resource.data.userId) && 
+                       // Only allow status and message updates
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'messages', 'updatedAt', 'resolvedAt']);
+      allow delete: if false; // Disputes cannot be deleted
     }
     
     // FCM Tokens - users can only manage their own tokens

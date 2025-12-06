@@ -2,29 +2,35 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// App Theme Configuration
-/// Light theme: #0xFFFB703 (1-5% for background)
-/// Dark theme: #0xFF023047 (100% for background)
+/// Light theme: Primary = 0xFF011018 (dark blue), Secondary = 0xFFF8D408 (yellow)
+/// Dark theme: Primary = 0xFFF8D408 (yellow), Secondary = 0xFF011018 (dark blue)
 class AppTheme {
+  // Color Definitions
+  static const Color darkBlue = Color(0xFF011018);
+  static const Color yellow = Color(0xFFF8CC08);
+
   // Light Theme Colors
-  static const Color lightPrimary = Color(0xFFF8D408);
+  static const Color lightPrimary = Color(0xFF011018); // Dark blue
+  static const Color lightSecondary = Color(0xFFF8CC08); // Yellow
   static const Color lightBackground = Color(
-    0xFFF6F4EE,
-  ); // 5% opacity of #F8D408
+    0xFFF8D408,
+  ); // Secondary color (yellow)
 
   // Dark Theme Colors
-  static const Color darkPrimary = Color(0xFF01151F);
-  static const Color darkBackground = Color(0xFF01151F); // 100% opacity
-
-  // Material 3 Color Scheme Seed
-  static const Color seedColor = Color(0xFFF8D408);
+  static const Color darkPrimary = Color(0xFFF8CC08); // Yellow
+  static const Color darkSecondary = Color(0xFF011018); // Dark blue
+  static const Color darkBackground = Color(
+    0xFF011018,
+  ); // Secondary color (dark blue)
 
   /// Light Theme
   static ThemeData get lightTheme {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: seedColor,
+      seedColor: lightPrimary,
       brightness: Brightness.light,
       primary: lightPrimary,
-      background: lightBackground,
+      secondary: lightSecondary,
+      background: lightSecondary, // Use secondary color as background
     );
 
     final textTheme = GoogleFonts.redHatDisplayTextTheme();
@@ -32,7 +38,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: lightBackground,
+      scaffoldBackgroundColor: lightSecondary, // Use secondary color
       fontFamily: GoogleFonts.redHatDisplay().fontFamily,
       appBarTheme: AppBarTheme(
         backgroundColor: colorScheme.surface,
@@ -142,7 +148,8 @@ class AppTheme {
       seedColor: darkPrimary,
       brightness: Brightness.dark,
       primary: darkPrimary,
-      background: darkBackground,
+      secondary: darkSecondary,
+      background: darkSecondary, // Use secondary color as background
     );
 
     final textTheme = GoogleFonts.redHatDisplayTextTheme(
@@ -152,7 +159,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: darkBackground,
+      scaffoldBackgroundColor: darkSecondary, // Use secondary color
       fontFamily: GoogleFonts.redHatDisplay().fontFamily,
       appBarTheme: AppBarTheme(
         backgroundColor: colorScheme.surface,
